@@ -12,12 +12,11 @@
   --crimson-bright: #ff4757;
   --uv: #a855f7;
   --paper-ink: #1a1713;
-  /* 5역할 통일 게임 타이포그래피: 시네마 명조 · 본문 바탕 · 공포 손글씨 · 산업 고딕 · CRT 계기판 */
-  --font-display: 'Song Myung', 'Gowun Batang', serif;
-  --font-serif: 'Gowun Batang', 'Batang', serif;
-  --font-hand: 'Nanum Pen Script', 'Gowun Batang', cursive;
-  --font-sans: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', sans-serif;
-  --font-mono: 'Share Tech Mono', 'IBM Plex Sans KR', monospace;
+  /* 4역할 통일 호러 타이포그래피: 시네마 명조(Hahmlet) · 공문서 명조(Noto Serif KR) · 거친 괴담 붓글씨(East Sea Dokdo) · CRT 계기판(Share Tech Mono) */
+  --font-display: 'Hahmlet', 'Noto Serif KR', serif;
+  --font-serif: 'Noto Serif KR', 'Batang', serif;
+  --font-hand: 'East Sea Dokdo', 'Noto Serif KR', cursive;
+  --font-mono: 'Share Tech Mono', 'Noto Serif KR', monospace;
 }
 
 * {
@@ -157,21 +156,21 @@ kbd {
 
 .title-main {
   font-family: var(--font-display);
-  font-size: clamp(2.6rem, 5.4vw, 3.8rem);
-  font-weight: 400;
-  letter-spacing: 5px;
+  font-size: clamp(2.5rem, 5.2vw, 3.65rem);
+  font-weight: 700;
+  letter-spacing: 7px;
   color: #edf2ee;
-  line-height: 1.22;
+  line-height: 1.24;
   margin-bottom: 24px;
 }
 .title-main span {
   display: block;
-  margin-top: 10px;
+  margin-top: 12px;
   font-family: var(--font-serif);
-  font-size: 1.15rem;
-  font-weight: 400;
-  letter-spacing: 10px;
-  color: rgba(185, 200, 194, 0.74);
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: 12px;
+  color: rgba(185, 200, 194, 0.76);
 }
 
 .title-quote, .win-desc {
@@ -296,8 +295,8 @@ kbd {
   to { opacity: 1; transform: translateY(0); }
 }
 .death-cinema h2 {
-  font-family: var(--font-display); font-size: clamp(2.2rem, 4.4vw, 3.1rem); font-weight: 400;
-  color: #f0dfe0; letter-spacing: 6px; margin-bottom: 10px;
+  font-family: var(--font-display); font-size: clamp(2.15rem, 4.3vw, 3.05rem); font-weight: 700;
+  color: #f0dfe0; letter-spacing: 7px; margin-bottom: 10px;
   text-shadow: 0 4px 28px rgba(0, 0, 0, 0.98), 0 0 24px rgba(185, 22, 34, 0.58);
 }
 #death-reason {
@@ -309,7 +308,7 @@ kbd {
   padding: 28px 32px;
   background: radial-gradient(ellipse 90% 85% at 50% 50%, rgba(3, 5, 6, 0.62) 0%, rgba(3, 5, 6, 0.24) 68%, transparent 100%);
 }
-.win-cinema h2 { font-family: var(--font-display); font-size: clamp(2rem, 4.2vw, 2.7rem); font-weight: 400; letter-spacing: 3px; color: #edf5f0; margin-bottom: 14px; word-break: keep-all; }
+.win-cinema h2 { font-family: var(--font-display); font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 700; letter-spacing: 4px; color: #edf5f0; margin-bottom: 14px; word-break: keep-all; }
 .win-stamp-badge {
   display: inline-block; margin-bottom: 18px; padding: 4px 14px;
   font-family: var(--font-serif); font-size: 0.74rem; font-weight: 700; letter-spacing: 2px;
@@ -1211,7 +1210,7 @@ kbd {
 .paper-stamp { display: inline-block; font-family: var(--font-serif); font-size: 0.74rem; font-weight: 700; letter-spacing: 2px; color: #9e1b1b; border: 2px solid #9e1b1b; padding: 2px 9px; margin-bottom: 10px; transform: rotate(-2deg); opacity: 0.85; }
 .paper-sheet.uv-lit .paper-stamp { color: #f87171; border-color: #f87171; }
 .paper-header { border-bottom: 2px solid #3d352a; padding-bottom: 12px; margin-bottom: 18px; }
-.paper-header h2 { font-family: var(--font-display); font-size: 1.56rem; font-weight: 400; letter-spacing: 1.5px; margin-bottom: 5px; }
+.paper-header h2 { font-family: var(--font-display); font-size: 1.48rem; font-weight: 700; letter-spacing: 2px; margin-bottom: 5px; }
 .paper-meta { font-size: 0.78rem; color: #544b3d; font-family: var(--font-serif); }
 .paper-sheet.uv-lit .paper-meta { color: #b794f4; }
 .rule-list { padding-left: 20px; font-size: 0.92rem; line-height: 1.78; }
@@ -1225,8 +1224,8 @@ kbd {
   transform: rotate(-1.4deg); pointer-events: none;
 }
 .pen-scribble {
-  margin-top: 2px; margin-left: 6px; font-family: var(--font-hand); font-size: 1.38rem;
-  line-height: 1.25; color: #8f141a; font-weight: 400; letter-spacing: 0.6px;
+  margin-top: 2px; margin-left: 6px; font-family: var(--font-hand); font-size: 1.72rem;
+  line-height: 1.12; color: #8f141a; font-weight: 400; letter-spacing: 0.8px;
   transform: rotate(-1.4deg); transform-origin: left center;
 }
 .pen-scribble.loop-r1 { opacity: 0.78; transform: rotate(1.1deg); }
@@ -1240,12 +1239,12 @@ kbd {
   box-shadow: 0 0 3px rgba(10, 8, 6, 0.72), inset 0 1px 2px rgba(255, 255, 255, 0.06);
   opacity: 0.94;
 }
-.uv-hidden-text { display: none; margin-top: 6px; padding: 9px 12px; background: rgba(147, 51, 234, 0.25); border: 1px dashed #c084fc; color: #f3e8ff; font-family: var(--font-hand); font-size: 1.26rem; line-height: 1.35; }
+.uv-hidden-text { display: none; margin-top: 6px; padding: 9px 12px; background: rgba(147, 51, 234, 0.25); border: 1px dashed #c084fc; color: #f3e8ff; font-family: var(--font-hand); font-size: 1.58rem; line-height: 1.2; }
 .paper-sheet.uv-lit .uv-hidden-text { display: block; }
 .paper-footer { margin-top: 18px; padding-top: 12px; border-top: 1px dashed #7a6f5c; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.pencil-note { font-family: var(--font-hand); font-size: 1.24rem; color: #4d4539; letter-spacing: 0.4px; }
+.pencil-note { font-family: var(--font-hand); font-size: 1.54rem; color: #4d4539; letter-spacing: 0.6px; }
 .paper-sheet.uv-lit .pencil-note { color: #c4b5fd; }
-.loop-pencil-echo { color: #8f141b; font-style: normal; font-size: 1.32rem; margin-left: 10px; }
+.loop-pencil-echo { color: #8f141b; font-style: normal; font-size: 1.66rem; margin-left: 10px; }
 .btn-uv {
   background: rgba(34, 16, 56, 0.88); color: #e9d5ff; font-family: var(--font-serif); font-size: 0.78rem;
   letter-spacing: 1px; border: 1px solid rgba(168, 85, 247, 0.52); padding: 6px 14px; cursor: pointer;
@@ -1269,7 +1268,7 @@ kbd {
   box-shadow: 0 34px 96px rgba(0, 0, 0, 0.96);
 }
 .nb-title {
-  font-family: var(--font-display); font-size: 1.15rem; letter-spacing: 3px; color: #2b231b;
+  font-family: var(--font-display); font-size: 1.12rem; font-weight: 700; letter-spacing: 3px; color: #2b231b;
   border-bottom: 1.5px solid rgba(72, 58, 42, 0.42); padding-bottom: 6px; margin-bottom: 14px;
 }
 .notebook-entries { list-style: none; display: flex; flex-direction: column; gap: 10px; }
@@ -1372,7 +1371,7 @@ kbd {
   box-shadow: 0 32px 92px rgba(0, 0, 0, 0.98);
 }
 .wood-scratch-text {
-  position: relative; z-index: 2; font-family: var(--font-hand); font-size: 2.05rem; line-height: 1.48;
+  position: relative; z-index: 2; font-family: var(--font-hand); font-size: 2.55rem; line-height: 1.28;
   color: rgba(226, 206, 192, 0.88); letter-spacing: 1.5px; transform: rotate(-2.4deg);
   text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95), -1px -1px 0 rgba(12, 8, 6, 0.92), 1px 1px 0 rgba(255, 232, 214, 0.18);
 }
@@ -1507,7 +1506,7 @@ kbd {
 @keyframes faceEmergeFromVoid { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.55); } 45% { opacity: 1; transform: translate(-50%, -50%) scale(1.24); } 100% { opacity: 0.98; transform: translate(-50%, -50%) scale(1.16); } }
 .photo-scratch-flash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 51% 44%, transparent 22%, rgba(40, 2, 6, 0.72) 100%); mix-blend-mode: multiply; animation: drawerFlashBurst 0.24s ease-out; }
 @keyframes drawerFlashBurst { 0% { background: rgba(255, 220, 224, 0.75); mix-blend-mode: screen; } 100% { background: radial-gradient(ellipse at 51% 44%, transparent 22%, rgba(40, 2, 6, 0.72) 100%); mix-blend-mode: multiply; } }
-.photo-whisper-cap { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); font-family: var(--font-hand); font-size: 1.85rem; letter-spacing: 4px; color: rgba(255, 195, 200, 0.96); text-shadow: 0 0 12px #000, 2px 0 0 rgba(220, 20, 35, 0.78); opacity: 0; animation: whisperAppear 0.18s 0.08s ease-out forwards; }
+.photo-whisper-cap { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); font-family: var(--font-hand); font-size: 2.3rem; letter-spacing: 4px; color: rgba(255, 195, 200, 0.96); text-shadow: 0 0 12px #000, 2px 0 0 rgba(220, 20, 35, 0.78); opacity: 0; animation: whisperAppear 0.18s 0.08s ease-out forwards; }
 @keyframes whisperAppear { from { opacity: 0; letter-spacing: 10px; transform: translateX(-50%) scale(1.12); } to { opacity: 0.96; letter-spacing: 5px; transform: translateX(-50%) scale(1); } }
 
 /* ================= 실사 하드웨어 공용 자막 · 애니메이션 · CRT 내부 피드 ================= */
