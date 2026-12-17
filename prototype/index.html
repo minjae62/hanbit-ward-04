@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#030405" />
+  <title>수칙 제7호: 한빛 제4병동</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Nanum+Pen+Script&family=Share+Tech+Mono&family=Song+Myung&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 풀블리드 시네마틱 타이틀 스크린 (웹 카드 제거) -->
+  <div id="title-screen" class="overlay-screen active">
+    <div class="title-cinema">
+      <div class="title-ep">HANBIT WARD 04 · NIGHT SHIFT</div>
+      <h1 class="title-main">수칙 제7호<span>한빛 제4병동</span></h1>
+      <p class="title-quote">
+        자정이 지난 시각, 폐쇄된 제4병동에서 눈을 떴다.<br>
+        <em>"이곳의 수칙을 어기지 마십시오."</em>
+      </p>
+      <button id="btn-start" class="cinema-btn">눈을 뜬다</button>
+      <div class="title-keys">
+        <span><kbd>A</kbd><kbd>D</kbd> 둘러보기</span>
+        <span><kbd>Tab</kbd> 수칙서</span>
+        <span><kbd>L</kbd><kbd>F</kbd> 조명 · 손전등</span>
+        <span><kbd>Space</kbd> 눈 감기</span>
+        <span><kbd>N</kbd> 수첩</span>
+      </div>
+      <div class="title-touch-hint">화면 좌우 스와이프로 둘러보기 · 가로 화면 권장</div>
+      <div class="title-audio-hint">이어폰 · 스피커 착용 권장</div>
+      <div class="title-endings" id="title-endings"></div>
+    </div>
+  </div>
+
+  <!-- 풀블리드 100vw x 100vh 게임 뷰포트 (상하 웹바 제거) -->
+  <div id="game-container" class="hidden">
+    <main id="room-viewport">
+      <!-- 플로팅 다이애제틱 좌상단: 위치 · 방향 · 루프 -->
+      <div class="float-hud-tl">
+        <div class="loc-title" id="hud-location">한빛 제4병동 · 야간 당직실</div>
+        <div class="loc-sub">
+          <span id="hud-direction">북쪽 · 출입구</span>
+          <span class="sep">/</span>
+          <span id="hud-loop">LOOP 01</span>
+        </div>
+      </div>
+
+      <!-- 플로팅 다이애제틱 우상단: 시계 · 전력 · 침식선 -->
+      <div class="float-hud-tr">
+        <div class="telemetry-row">
+          <span id="power-indicator">⚡ <span id="power-count">1</span>/2</span>
+          <span id="clock-status"><span id="clock-text">00:00</span></span>
+        </div>
+        <div class="corruption-thread-wrap">
+          <span class="corruption-pct" id="corruption-pct">0%</span>
+          <div class="corruption-thread"><div id="corruption-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- 플로팅 다이애제틱 좌하단: 웹 버튼 제거, 투명 고스트 컨트롤 -->
+      <div class="float-hud-bl">
+        <button id="btn-rulebook" class="ghost-action">수칙서 <kbd>Tab</kbd></button>
+        <button id="btn-notebook" class="ghost-action">수첩<span id="nb-unread-dot" class="nb-unread-dot hidden"></span> <kbd>N</kbd></button>
+        <button id="btn-room-light" class="ghost-action active-toggle"><span class="led-dot"></span>실내등 <span id="light-state">ON</span> <kbd>L</kbd></button>
+        <button id="btn-flashlight" class="ghost-action hidden"><span class="led-dot"></span>손전등 <span id="flash-state">OFF</span> <kbd>F</kbd></button>
+        <button id="btn-uv-mode" class="ghost-action uv-btn hidden"><span class="led-dot"></span>UV <span id="uv-state">OFF</span> <kbd>U</kbd></button>
+        <button id="btn-close-eyes" class="ghost-action danger-action"><span class="led-dot"></span>눈 감기 <kbd>Space</kbd></button>
+        <button id="btn-mute" class="ghost-action active-toggle"><span class="led-dot"></span>소리 <kbd>M</kbd></button>
+      </div>
+
+      <!-- 플로팅 다이애제틱 우하단: 실물 아이콘 인벤토리 -->
+      <div class="float-hud-br" id="inventory-bar">
+        <div class="inv-slot empty" data-slot="0"></div>
+        <div class="inv-slot empty" data-slot="1"></div>
+        <div class="inv-slot empty" data-slot="2"></div>
+        <div class="inv-slot empty" data-slot="3"></div>
+        <div class="inv-slot empty" data-slot="4"></div>
+      </div>
+
+      <!-- 조명/암전/손전등벽면반사/대기원근광원/형광등깜빡임/부유먼지/비상등/침식/글리치/씬전환 오버레이 -->
+      <div id="atmosphere-depth-layer" class="atmosphere-depth-layer" aria-hidden="true"></div>
+      <canvas id="dust-canvas" class="dust-canvas" aria-hidden="true"></canvas>
+      <div id="flicker-layer" class="flicker-layer" aria-hidden="true"></div>
+      <div id="flashlight-spill-layer" class="flashlight-spill-layer" aria-hidden="true"></div>
+      <div id="darkness-layer"></div>
+      <div id="red-strobe-layer"></div>
+      <div id="corruption-vignette"></div>
+      <div id="glitch-burst-layer" class="glitch-burst-layer" aria-hidden="true"></div>
+      <div id="scene-fade-layer" class="scene-fade-layer"></div>
+      <div id="wake-eyelid-layer" class="wake-eyelid-layer" aria-hidden="true">
+        <div class="wake-lid top"></div>
+        <div class="wake-lid bottom"></div>
+      </div>
+      <div class="stage-edge-vignette"></div>
+
+      <!-- 1인칭 실사 누끼 손전등 (LED LENSER 투명 PNG + 커서 추적 + 광원 콘) -->
+      <div id="handheld-flashlight" class="handheld-flashlight" aria-hidden="true">
+        <div class="fl-beam-cone"></div>
+        <img src="assets/item_flashlight.png" alt="" class="fl-real-png" draggable="false" />
+      </div>
+
+      <!-- 구석 침식 엔티티 -->
+      <div id="corner-entity" class="corner-entity" aria-hidden="true">
+        <img src="assets/entity_patrol.jpg" alt="" class="corner-entity-photo" />
+      </div>
+
+      <!-- 순간 습격 오버레이 -->
+      <div id="entity-lunge" class="entity-lunge" aria-hidden="true">
+        <img id="lunge-photo" src="assets/entity_patrol.jpg" alt="" class="lunge-photo" />
+      </div>
+
+      <!-- 화면 가장자리 미니멀 시점 회전 영역 (네모 버튼 제거) -->
+      <button id="btn-turn-left" class="edge-nav left" title="왼쪽 (A)"><span>‹</span></button>
+      <button id="btn-turn-right" class="edge-nav right" title="오른쪽 (D)"><span>›</span></button>
+
+      <!-- 16:9 정밀 인터랙션 스테이지 -->
+      <div class="room-stage" id="room-stage">
+
+        <!-- ================================================================
+             구역 1: 야간 당직실 (4면 포토리얼 아트워크)
+             ================================================================ -->
+        <section id="wall-north" class="wall active" data-sector="1" data-wall="north">
+          <img src="assets/wall_north.jpg" alt="" class="wall-art" draggable="false" />
+
+          <div id="obj-emergency-light" class="room-obj hotspot hs-emergency">
+            <div class="emergency-bloom"></div>
+            <span class="obj-label">복도 비상등</span>
+          </div>
+
+      <div id="obj-clock" class="room-obj hotspot hs-clock">
+            <div class="clock-live-overlay">
+              <div class="clock-hand second" id="clock-second-hand"></div>
+              <div class="clock-center"></div>
+            </div>
+            <span class="obj-label">벽시계</span>
+          </div>
+
+          <div id="obj-exit-door" class="room-obj hotspot hs-door">
+            <div class="door-unlatched-slit" id="door-unlatched-slit"></div>
+            <span class="obj-label" id="exit-door-label">철제 출입문</span>
+          </div>
+
+          <div class="door-window-overlay" id="door-glass">
+            <!-- 사각형 사진 제거 → 망입유리 너머로 자연스럽게 번지는 순찰자 그림자 + 붉은 안광 -->
+            <div id="patrol-window-entity" class="patrol-window-entity">
+              <div class="patrol-red-haze"></div>
+              <div class="patrol-shadow-body">
+                <div class="patrol-eye-pair"></div>
+              </div>
+            </div>
+            <div id="knock-window-entity" class="knock-window-entity">
+              <div class="frosted-human-silhouette"></div>
+            </div>
+          </div>
+
+          <div id="obj-card-reader" class="room-obj hotspot hs-reader">
+            <div class="reader-led" id="reader-led"></div>
+            <span class="obj-label">카드키 리더기</span>
+          </div>
+
+          <!-- UV 손전등 비출 때만 벽면에 드러나는 전임자 낙서 -->
+          <div class="uv-wall-layer" aria-hidden="true">
+            <div class="uv-scrawl" style="left:67%; top:24%; transform:rotate(-4deg);">교대원은 없다<br>노크해도 열지 마</div>
+          </div>
+        </section>
+
+        <section id="wall-east" class="wall" data-sector="1" data-wall="east">
+          <img src="assets/wall_east.jpg" alt="" class="wall-art" draggable="false" />
+
+          <div id="obj-rulebook-wall" class="room-obj hotspot hs-rulebook">
+            <span class="obj-label">근무 수칙서</span>
+          </div>
+          <div id="obj-intercom" class="room-obj hotspot hs-intercom">
+            <div class="intercom-led" id="intercom-led"></div>
+            <span class="obj-label">인터폰</span>
+          </div>
+          <div id="obj-radio" class="room-obj hotspot hs-radio">
+            <div class="radio-desk-glow" id="radio-desk-glow"></div>
+            <span class="obj-label" id="radio-wall-label">무전기 · 88.5 MHz</span>
+          </div>
+          <div id="obj-drawer-1" class="room-obj hotspot hs-drawer-1"><span class="obj-label">1번 서랍</span></div>
+          <div id="obj-drawer-2" class="room-obj hotspot hs-drawer-2"><span class="obj-label">2번 서랍</span></div>
+          <div id="obj-drawer-3" class="room-obj hotspot hs-drawer-3"><span class="obj-label">3번 서랍</span></div>
+          <div id="obj-under-desk" class="room-obj hotspot hs-under-desk"><span class="obj-label">책상 밑</span></div>
+        </section>
+
+        <section id="wall-south" class="wall" data-sector="1" data-wall="south">
+          <img src="assets/wall_south.jpg" alt="" class="wall-art" draggable="false" />
+
+          <div id="obj-frame-1" class="room-obj hotspot hs-frame-1"><span class="obj-label">준공 기념 액자</span></div>
+          <div id="obj-frame-2" class="room-obj hotspot hs-frame-2"><span class="obj-label">의료진 단체 액자</span></div>
+          <div id="obj-safe" class="room-obj hotspot hs-safe">
+            <div class="safe-status-led" id="safe-mini-led"></div>
+            <span class="obj-label" id="safe-wall-label">벽면 금고</span>
+          </div>
+          <div id="obj-cabinet-top" class="room-obj hotspot hs-cab-top"><span class="obj-label">캐비닛 상단</span></div>
+          <div id="obj-cabinet-bottom" class="room-obj hotspot hs-cab-bottom">
+            <span class="obj-label" id="cab-bottom-label">캐비닛 하단</span>
+          </div>
+
+          <div class="uv-wall-layer" aria-hidden="true">
+            <div class="uv-scrawl hidden" id="uv-loop-scrawl" style="left:49%; top:32%; transform:rotate(-3deg);">너 벌써 몇 번째야?</div>
+          </div>
+        </section>
+
+        <section id="wall-west" class="wall" data-sector="1" data-wall="west">
+          <img src="assets/wall_west.jpg" alt="" class="wall-art" draggable="false" />
+
+          <div id="obj-breaker" class="room-obj hotspot hs-breaker">
+            <div class="breaker-mini-leds">
+              <span id="bled-light" class="bled on"></span>
+              <span id="bled-cctv" class="bled"></span>
+              <span id="bled-corridor" class="bled"></span>
+              <span id="bled-door" class="bled"></span>
+            </div>
+            <span class="obj-label">전력 배전반</span>
+          </div>
+
+          <div id="obj-cctv" class="room-obj hotspot hs-cctv">
+            <div class="cctv-glass-overlay off" id="cctv-mini-screen">
+              <img src="assets/cctv_ch1.jpg" alt="" class="cctv-wall-mini-img" draggable="false" />
+              <div class="cctv-wall-scanbar"></div>
+              <span id="cctv-mini-text"></span>
+            </div>
+            <span class="obj-label">CCTV 모니터</span>
+          </div>
+
+          <div id="obj-mirror" class="room-obj hotspot hs-mirror">
+            <div class="mirror-inworld-layer" id="mirror-inworld">
+              <div class="mirror-shadow-figure"></div>
+              <div class="mirror-eyes-glint"></div>
+            </div>
+            <span class="obj-label">벽면 거울</span>
+          </div>
+
+          <div class="uv-wall-layer" aria-hidden="true">
+            <div class="uv-scrawl" style="left:65%; top:15%; transform:rotate(2deg);">3초 넘기지 마</div>
+            <div class="uv-scrawl" style="left:41%; top:19%; transform:rotate(-2deg);">4번은 켜지 마</div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             구역 2A: 제4병동 중앙 복도 & 접수처 (실사 폐병원 복도 배경 + 정밀 핫스팟)
+             ================================================================ -->
+        <section id="wall-corridor" class="wall" data-sector="2" data-wall="corridor">
+          <img src="assets/bg_corridor.jpg" alt="" class="wall-art corridor-photo-grade" draggable="false" />
+
+          <!-- 좌측 전경 철문: 야간 당직실로 복귀 -->
+          <div id="obj-return-duty" class="room-obj hotspot hs-c-return">
+            <span class="obj-label">야간 당직실로 돌아가기</span>
+          </div>
+
+          <!-- 좌측 상단 벽걸이 내선 인터폰/공중전화 -->
+          <div id="obj-payphone" class="room-obj hotspot hs-c-payphone">
+            <div class="payphone-led" id="payphone-led"></div>
+            <span class="obj-label">복도 내선 인터폰</span>
+          </div>
+
+          <!-- 좌측 중경 불빛 새어 나오는 병실 문: 302호 격리 병실 -->
+          <div id="obj-ward302-door" class="room-obj hotspot hs-c-ward302">
+            <span class="obj-label" id="ward302-door-label">302호 격리 병실</span>
+          </div>
+
+          <!-- 중앙 복도 끝 양문: 비상 승강기 (1층) -->
+          <div id="corridor-distant-shadow" class="corridor-distant-shadow" aria-hidden="true"></div>
+          <div id="obj-elevator" class="room-obj hotspot hs-c-elevator">
+            <div class="elev-corridor-dot"></div>
+            <span class="obj-label">비상 승강기 (1층)</span>
+          </div>
+
+          <!-- 우측 전경 접수처 카운터 상단: 302호 환자 차트 -->
+          <div id="obj-reception-chart" class="room-obj hotspot hs-c-chart">
+            <span class="obj-label">302호 환자 차트</span>
+          </div>
+
+          <!-- 우측 전경 접수처 카운터 하단: 접수처 서랍 -->
+          <div id="obj-reception-drawer" class="room-obj hotspot hs-c-drawer">
+            <span class="obj-label">접수처 서랍</span>
+          </div>
+
+          <div class="uv-wall-layer" aria-hidden="true">
+            <div class="uv-scrawl" style="left:41%; top:26%; transform:rotate(-3deg);">승강기 1층은<br>당직실이다</div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             구역 2B: 302호 격리 병실 (실사 폐병동 — 가짜 CSS 박스 제거, 자연스러운 통합)
+             ================================================================ -->
+        <section id="wall-ward302" class="wall" data-sector="2" data-wall="ward302">
+          <img src="assets/bg_ward302.jpg" alt="" class="wall-art ward302-photo-grade" draggable="false" />
+          <img id="ward302-open-art" src="assets/bg_ward302_open.jpg" alt="" class="wall-art ward302-photo-grade ward302-open-art" draggable="false" />
+
+          <!-- 좌측 벽면 (벗겨진 벽지 틈새의 숨겨진 낙서 핫스팟) -->
+          <div id="obj-w302-curtain" class="room-obj hotspot hs-w-peeling">
+            <span class="obj-label" id="curtain-label">벗겨진 벽지 틈새</span>
+          </div>
+
+          <!-- 약장이 옆으로 밀린 뒤 벽면 배경(bg_ward302_open.jpg) 속에 드러나는 지하 기록 보관소 계단 핫스팟 -->
+          <div id="obj-secret-stairs" class="room-obj hotspot hs-w-stairs hidden">
+            <span class="obj-label">지하 기록 보관소로 내려가기</span>
+          </div>
+
+          <!-- 좌중앙 실사 철제 약장 핫스팟 -->
+          <div id="obj-w302-cabinet" class="room-obj hotspot hs-w-cabinet">
+            <span class="obj-label">철제 약장</span>
+          </div>
+
+          <!-- 우측 벽면: 배경에 직접 그려진 실사 302호 거울 (인월드 응시 + 좌우 반전된 약품 기호) -->
+          <div id="obj-w302-mirror" class="room-obj hotspot hs-w-mirror">
+            <div class="w302-mirror-clue" id="w302-mirror-clue">
+              <span class="mir-sym sym-r">KCl</span>
+              <span class="mir-sym sym-y">SED</span>
+              <span class="mir-sym sym-b">FRM</span>
+            </div>
+            <div class="mirror-inworld-layer" id="w302-mirror-layer">
+              <div class="mirror-shadow-figure"></div>
+              <div class="mirror-eyes-glint"></div>
+            </div>
+            <span class="obj-label">302호 거울</span>
+          </div>
+
+          <!-- 하단 중앙: 중앙 복도로 나가기 -->
+          <div id="obj-exit-ward302" class="room-obj hotspot hs-w-back">
+            <div class="back-corridor-hint">↓ 중앙 복도로</div>
+          </div>
+
+          <div class="uv-wall-layer" aria-hidden="true">
+            <div class="uv-scrawl" style="left:44%; top:27%; transform:rotate(-2deg);">거울은 반대로 비춘다<br>약장 뒤에 계단이 있다</div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             구역 3: 지하 1층 기록 보관소 & 중앙 방송실 (실사 지하 통제실 · 피날레)
+             ================================================================ -->
+        <section id="wall-basement" class="wall" data-sector="3" data-wall="basement">
+          <img src="assets/bg_basement.jpg" alt="" class="wall-art basement-photo-grade" draggable="false" />
+
+          <!-- 진엔딩 조건 달성(릴 테이프 정지) 시 지상 해치에서 쏟아지는 새벽빛 -->
+          <div id="dawn-light-beam" class="dawn-light-beam"></div>
+
+          <!-- 중앙 상단 철제 사다리: 지상 비상구 -->
+          <div id="obj-b1-ladder" class="room-obj hotspot hs-b1-ladder">
+            <span class="obj-label" id="b1-ladder-label">지상 비상 사다리 (잠김)</span>
+          </div>
+
+          <!-- 중앙 제어반: 3단 방송 스위치 (제10조 반전 퍼즐) -->
+          <div id="obj-b1-console" class="room-obj hotspot hs-b1-console">
+            <div class="b1-console-glow" id="b1-console-glow"></div>
+            <span class="obj-label">중앙 방송 제어반</span>
+          </div>
+
+          <!-- 우측 방송 송출 장치: 수칙 생성 릴 테이프 -->
+          <div id="obj-b1-reel" class="room-obj hotspot hs-b1-reel">
+            <div class="b1-reel-spin left" id="b1-reel-spin-l"></div>
+            <div class="b1-reel-spin right" id="b1-reel-spin-r"></div>
+            <div class="reel-status-led" id="reel-led"></div>
+            <span class="obj-label" id="b1-reel-label">중앙 릴 테이프 (송출 중)</span>
+          </div>
+
+          <!-- 하단 중앙 책상: 김 대리의 사망 진단서 & 유언 카세트 -->
+          <div id="obj-b1-kim-log" class="room-obj hotspot hs-b1-kim">
+            <span class="obj-label">김 대리의 유품 · 기록부</span>
+          </div>
+
+          <!-- 좌하단: 302호 병실로 올라가기 -->
+          <div id="obj-b1-return" class="room-obj hotspot hs-b1-return">
+            <div class="back-corridor-hint">↑ 302호 병실로</div>
+          </div>
+
+          <div class="uv-wall-layer" aria-hidden="true">
+            <div class="uv-scrawl" style="left:21%; top:24%; transform:rotate(-3deg);">방송을 믿지 마<br>릴을 멈춰야 열린다</div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- 시네마틱 자막 -->
+      <div id="subtitle-box"></div>
+    </main>
+  </div>
+
+  <!-- 눈 감기 & 숨 참기 오버레이 (상하 눈꺼풀 커튼 닫힘 연출) -->
+  <div id="eyes-closed-overlay">
+    <div class="eyelid-top"></div>
+    <div class="eyelid-bottom"></div>
+    <div class="eyes-closed-text">
+      <div class="pulse-dot"></div>
+      <p id="eyes-audio-hint">…</p>
+    </div>
+  </div>
+
+  <!-- ================= 수칙서 (프레임리스 실물 종이) ================= -->
+  <div id="modal-rulebook" class="modal hidden">
+    <div class="paper-sheet" id="rulebook-paper">
+      <div class="paper-header">
+        <div class="paper-stamp">대외비 · 제4병동</div>
+        <h2>한빛 제4병동 야간 당직 근무 수칙</h2>
+        <div class="paper-meta">개정 7판 · 본 수칙을 어겨 발생하는 실종 및 인명 피해에 대해 재단은 일절 책임지지 않습니다.</div>
+      </div>
+      <ol class="rule-list">
+        <li>
+          <strong>제1조.</strong> 야간 근무 중 당직실 벽시계의 초침 소리가 멈춘 것을 인지했다면, 즉시 <strong>당직실 내 모든 광원(실내등 및 휴대용 손전등)을 소등하고 최소 5초간 미동도 하지 마십시오.</strong>
+          <div class="pen-scribble loop-r1 hidden" id="loop-rule1-note">시계가 멈추면 손전등도 반드시 꺼.</div>
+        </li>
+        <li><strong>제2조.</strong> 복도 비상등이 붉은색으로 점멸하기 시작하면 순찰 시간입니다. <strong>즉시 두 눈을 감고, 문 앞의 구두 발소리가 완전히 사라질 때까지 숨을 참으십시오.</strong></li>
+        <li><strong>제3조.</strong> 당직실 인터폰은 반드시 <strong>'두 번'</strong> 울린 뒤에만 수화기를 드십시오. 세 번 이상 울리는 내선 전화는 본 병동에서 걸려온 것이 아닙니다.</li>
+        <li><strong>제4조.</strong> CCTV <strong>4번 채널</strong>은 2019년 병동 화재 당시 카메라가 전소되었습니다. 만약 화면에 영상이 송출되더라도 절대로 채널을 전환하지 마십시오.</li>
+        <li><strong>제5조.</strong> 병동 내 모든 거울을 <strong>3초 이상</strong> 들여다보지 마십시오. 거울 속 본인이 먼저 눈을 깜빡였다면 이미 늦은 것입니다.</li>
+        <li>
+          <strong>제6조.</strong> 자정 이후 출입문 너머에서 노크 소리가 들리면 야간 교대원이 도착한 것이므로, <span class="red-strike">즉시 문을 열어 신분을 확인하십시오.</span>
+          <div class="pen-scribble" id="rule6-scribble">믿지 마라. 교대원은 없다. 절대 열지 마.</div>
+        </li>
+        <li><strong>제7조.</strong> 서랍이나 캐비닛에서 <strong>얼굴이 지워진 사진</strong> 또는 <strong>붉은 표지의 파일철</strong>을 발견하더라도 내용을 확인하지 말고 즉시 덮어 두십시오.</li>
+        <li class="ink-blotted">
+          <strong>제8조.</strong>
+          <span class="blot-cover" aria-hidden="true"></span>
+          <div class="uv-hidden-text" id="rule8-uv">
+            104.2MHz의 김 대리는 3년 전 지하 기록실에서 죽었다. 그의 마지막 지시를 절대 따르지 마라.
+          </div>
+        </li>
+        <li><strong>제9조.</strong> 만약 본 수칙서의 두 조항이 동시에 발동하여 서로 충돌할 경우, <strong>'빛(비상등)'에 관한 수칙은 '소리(인터폰)'에 관한 수칙보다 항상 우선합니다.</strong></li>
+        <li><strong>제10조.</strong> 시설 내 모든 구내 안내 방송은 오직 <strong>'남성 음성'</strong>으로만 송출됩니다. 만약 여성 목소리가 대피나 장치 조작을 지시한다면, 반드시 <strong>그 지시와 정반대로 행동</strong>하십시오.</li>
+      </ol>
+      <div class="paper-footer">
+        <span class="pencil-note">"비상 승강기는 지상으로 가지 않아. 1층 버튼을 누르지 마..." <em id="loop-pencil-echo" class="loop-pencil-echo hidden">…또 돌아왔구나.</em></span>
+        <button id="btn-rulebook-uv" class="btn-uv hidden">UV 비추기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 현장 수첩 ================= -->
+  <div id="modal-notebook" class="modal hidden">
+    <div class="notebook-sheet">
+      <div class="nb-title">현장 수첩</div>
+      <ul id="notebook-list" class="notebook-entries"></ul>
+    </div>
+  </div>
+
+  <!-- ================= 실물 확대 모달 (프레임리스) ================= -->
+  <div id="modal-inspect" class="modal hidden">
+    <div class="inspect-frameless">
+      <div class="inspect-floating-title" id="inspect-title"></div>
+      <div id="inspect-body"></div>
+      <div class="inspect-dismiss-hint">바깥 영역 클릭 또는 ESC</div>
+    </div>
+  </div>
+
+  <!-- ================= 사망 / 타임루프 풀블리드 시네마틱 씬 ================= -->
+  <div id="death-screen" class="overlay-screen death-fullbleed">
+    <div id="death-bg-wrap" class="death-bg-wrap" aria-hidden="true">
+      <img id="death-bg-photo" src="assets/entity_patrol.jpg" alt="" class="death-bg-photo" draggable="false" />
+      <div class="death-vignette"></div>
+      <div class="death-scanlines"></div>
+    </div>
+    <div class="death-rec-corner" id="death-rec-corner">SIGNAL LOST</div>
+    <div class="death-cinema">
+      <h2 id="death-title">눈이 마주쳤다.</h2>
+      <p id="death-reason"></p>
+      <button id="btn-retry-loop" class="cinema-btn danger">다시 눈을 뜬다</button>
+    </div>
+  </div>
+
+  <!-- ================= 엔딩 / 클리어 풀블리드 오버레이 ================= -->
+  <div id="win-screen" class="overlay-screen">
+    <div class="win-cinema">
+      <div class="win-tag" id="win-tag">ENDING</div>
+      <h2 id="win-title">어둠 속으로</h2>
+      <p class="win-desc" id="win-desc"></p>
+      <div id="win-stats" class="win-stats"></div>
+      <div class="win-actions">
+        <button id="btn-continue-loop" class="cinema-btn">다음 회차로</button>
+        <button id="btn-play-again" class="cinema-btn">처음부터 다시</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
