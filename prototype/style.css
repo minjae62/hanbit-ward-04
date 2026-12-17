@@ -2027,7 +2027,9 @@ kbd {
   .blot-cover { width: 145px; }
   .notebook-sheet { max-height: 82dvh; padding: 12% 11% 12% 12%; }
   .memo-pad { padding: 20px 18px; font-size: 0.86rem; line-height: 1.75; }
-  .wood-scratch-text { font-size: 1.48rem; }
+  .wood-scratch-text { font-size: 1.88rem; line-height: 1.32; }
+  .pen-scribble { font-size: 1.45rem; }
+  .pencil-note { font-size: 1.32rem; }
   .cursed-dossier { min-height: 310px; padding: 16px 16px; }
   .slash-1 { font-size: 3.1rem; }
   .slash-2 { font-size: 2.1rem; }
@@ -2073,9 +2075,13 @@ kbd {
   .title-quote, .win-desc { font-size: 0.82rem; line-height: 1.55; margin-bottom: 14px; }
   .cinema-btn { padding: 8px 28px; font-size: 0.88rem; margin-bottom: 12px; }
   .title-endings { margin-top: 8px; }
-  .win-cinema { padding: 14px 20px; }
-  .win-cinema h2 { font-size: 1.65rem; margin-bottom: 8px; }
-  .win-stats { padding: 8px 16px; margin-bottom: 14px; font-size: 0.76rem; line-height: 1.6; }
+  .title-ending-note { margin-top: 6px; font-size: 0.7rem; min-height: 16px; }
+  .win-cinema { padding: 12px 18px; }
+  .win-cinema h2 { font-size: 1.58rem; margin-bottom: 8px; }
+  .win-stamp-badge { margin-bottom: 10px; padding: 3px 10px; font-size: 0.68rem; }
+  .win-stats { padding: 8px 16px; margin-bottom: 12px; font-size: 0.75rem; line-height: 1.55; }
+  .win-actions { gap: 10px; }
+  .win-actions .cinema-btn { padding: 7px 18px; font-size: 0.82rem; }
 
   .float-hud-tl, .float-hud-tr { top: 8px; }
   .float-hud-bl, .float-hud-br { bottom: 6px; }

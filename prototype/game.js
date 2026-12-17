@@ -113,6 +113,8 @@ let timers = {
   dossierEruptTimer: null,
   microScareTimer: null,
   shakeTimer: null,
+  deathBlackoutTimer: null,
+  deathRevealTimer: null,
   activeAnomalyTimers: []
 };
 
@@ -597,6 +599,8 @@ function closeAllModals(silent = false) {
   timers.dossierEruptTimer = null;
   clearTimeout(timers.microScareTimer);
   clearTimeout(timers.shakeTimer);
+  clearTimeout(timers.deathBlackoutTimer);
+  clearTimeout(timers.deathRevealTimer);
   const lungeEl = $('entity-lunge');
   if (lungeEl) lungeEl.classList.remove('active', 'micro-scare', 'subliminal');
   const gcEl = $('game-container');
@@ -710,13 +714,13 @@ function triggerDeath(title, reason, entityType = 'patrol') {
     glitch.classList.add('active');
   }
   // 760ms 격렬한 얼굴 밀착 돌진 → 140ms 완전 암전(블랙아웃) → 900ms SIGNAL LOST 사망 화면
-  setTimeout(() => {
+  timers.deathBlackoutTimer = setTimeout(() => {
     lunge.classList.remove('active', 'micro-scare', 'subliminal');
     if (glitch) glitch.classList.remove('active');
     if (fade) fade.classList.add('fading');
   }, 760);
 
-  setTimeout(() => {
+  timers.deathRevealTimer = setTimeout(() => {
     if (fade) fade.classList.remove('fading');
     const ds = $('death-screen');
     if (ds) ds.dataset.entity = entityType;
@@ -925,6 +929,8 @@ function clearAllTimers() {
   timers.dossierEruptTimer = null;
   clearTimeout(timers.microScareTimer);
   clearTimeout(timers.shakeTimer);
+  clearTimeout(timers.deathBlackoutTimer);
+  clearTimeout(timers.deathRevealTimer);
   const lungeEl = $('entity-lunge');
   if (lungeEl) lungeEl.classList.remove('active', 'micro-scare', 'subliminal');
   const gcEl = $('game-container');
