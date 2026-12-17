@@ -2640,8 +2640,79 @@ class HorrorAudio {
     this.deathNodes = null;
   }
 
-  // 시네마틱 3단계 게임오버 사운드 연출:
-  // 1) 0ms 흉부 타격 + 35ms 개체별 비명·금속 긁힘 → 2) 370ms SIGNAL LOST 테이프 끊김 + 이명 → 3) 440ms 영안실 저음 드론 + 아득한 심전도 플랫라인
+  // 싸이코/컨저링 스타일 날카로운 불협화음 현악기 스크리치 (여성 비명 남발 없이 등골 서늘한 호러 스팅)
+  playPsychoStrings(intensity = 1.0, dur = 0.72) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const sp = this.createSpatialTarget(null, 0, 0.62);
+    // 극단적 단2도·증4도 불협화음 클러스터 (Eb6, E6, F6, Bb6)
+    const freqs = [1244.5, 1318.5, 1396.9, 1864.7];
+    freqs.forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      const bp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f * (1 + (idx % 2 === 0 ? -0.015 : 0.02)), now);
+      osc.frequency.linearRampToValueAtTime(f * (idx % 2 === 0 ? 1.04 : 0.96), now + dur);
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(f * 1.15, now);
+      bp.Q.value = 3.4;
+      const peak = (0.072 * intensity) / (idx * 0.22 + 1);
+      g.gain.setValueAtTime(0.0006, now);
+      g.gain.linearRampToValueAtTime(peak, now + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(sp.input);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+    });
+  }
+
+  // 비치명 갑툭튀(2번 서랍 · CCTV 4번 · 거울 실패 · 기밀 서류 폭발) 전용 날카로운 점프스퀘어 스팅
+  playMicroScareSting(heavy = false) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    this.playSample('horror_impact', { volume: heavy ? 0.85 : 0.72, reverbSend: 0.48 });
+    if (heavy) this.playSample('horror_hit', { volume: 0.52, reverbSend: 0.36 });
+    this.playPsychoStrings(heavy ? 1.05 : 0.82, heavy ? 0.68 : 0.48);
+
+    // 흉부 서브 펀치
+    const sub = this.ctx.createOscillator();
+    const sg = this.ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(108, now);
+    sub.frequency.exponentialRampToValueAtTime(28, now + 0.32);
+    sg.gain.setValueAtTime(heavy ? 0.34 : 0.24, now);
+    sg.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+    sub.connect(sg);
+    sg.connect(this.out);
+    sub.start(now);
+    sub.stop(now + 0.38);
+
+    // 귓가 바로 뒤에서 터지는 차가운 숨결 파열
+    const dur = 0.28;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2200, now);
+    bp.frequency.exponentialRampToValueAtTime(680, now + dur);
+    bp.Q.value = 1.9;
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(heavy ? 0.22 : 0.16, now);
+    ng.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    src.connect(bp);
+    bp.connect(ng);
+    ng.connect(this.out);
+    src.start(now);
+  }
+
+  // 시네마틱 3단계 게임오버 점프스퀘어 사운드 연출 (780ms 격렬한 돌진 → 120ms 블랙아웃 SIGNAL LOST → 영안실 플랫라인)
   playDeathSequence(entityType = 'patrol') {
     if (!this.ctx) return;
     this.stopVoice();
@@ -2652,40 +2723,61 @@ class HorrorAudio {
     const now = this.ctx.currentTime;
     const isSpectral = entityType === 'wraith' || entityType === 'crowd' || entityType === 'mirror' || entityType === 'corruption';
 
-    // [1단계 · 0ms] 단단하고 선명한 공포 타격음 + 서브베이스 충격
-    const playedHit = this.playSample('horror_hit', { volume: 0.62, reverbSend: 0.36 });
+    // [1단계 · 0ms] 심장을 때리는 초강력 호러 타격 + 서브베이스 충격 + 괴물 저역 파열
+    const playedHit = this.playSample('horror_hit', { volume: 0.82, reverbSend: 0.42 });
+    this.playSample('horror_impact', { volume: 0.65, reverbSend: 0.38 });
     const sub = this.ctx.createOscillator();
     const sGain = this.ctx.createGain();
     sub.type = 'sine';
-    sub.frequency.setValueAtTime(94, now);
-    sub.frequency.exponentialRampToValueAtTime(26, now + 0.52);
-    sGain.gain.setValueAtTime(playedHit ? 0.22 : 0.34, now);
-    sGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.62);
+    sub.frequency.setValueAtTime(112, now);
+    sub.frequency.exponentialRampToValueAtTime(24, now + 0.62);
+    sGain.gain.setValueAtTime(playedHit ? 0.32 : 0.42, now);
+    sGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.72);
     sub.connect(sGain);
     sGain.connect(this.out);
     sub.start(now);
-    sub.stop(now + 0.66);
+    sub.stop(now + 0.75);
 
-    // [1단계 · +35ms] 타격 직후 차가운 금속 긁힘 & 원거리 잔향 (근거리 비명 과다 사용 제거)
+    // [1단계 · +22ms] 싸이코 불협화음 현악기 스크리치 + 워터폰 금속 긁힘 + 왜곡된 저음 괴성 그로울
     const tScream = setTimeout(() => {
       if (!this.ctx || this.muted) return;
-      if (isSpectral) {
-        this.playSample('horror_sting', { volume: 0.46, duration: 1.5, reverbSend: 0.58 });
-        this.playBowedMetalScreech(0.88, 1.55);
-      } else {
-        this.playSample('horror_impact', { volume: 0.52, reverbSend: 0.52 });
-        this.playBowedMetalScreech(0.82, 1.42);
+      const t0 = this.ctx.currentTime;
+      this.playPsychoStrings(1.18, 0.85);
+      this.playBowedMetalScreech(1.15, 1.45);
+      this.playSample('horror_sting', { volume: 0.56, duration: 1.4, reverbSend: 0.58 });
+
+      // 왜곡된 저역 비인간적 괴성/숨결 파열
+      const gDur = 0.62;
+      const gLen = Math.floor(this.ctx.sampleRate * gDur);
+      const gBuf = this.ctx.createBuffer(1, gLen, this.ctx.sampleRate);
+      const gd = gBuf.getChannelData(0);
+      for (let i = 0; i < gLen; i++) {
+        const p = i / gLen;
+        const rasp = 0.55 + 0.45 * Math.sin((i / this.ctx.sampleRate) * 2 * Math.PI * (isSpectral ? 145 : 88));
+        gd[i] = (Math.random() * 2 - 1) * Math.pow(1 - p, 0.55) * rasp;
       }
-      this.playWhisperBreath();
-    }, 35);
+      const gSrc = this.ctx.createBufferSource();
+      gSrc.buffer = gBuf;
+      const gBp = this.ctx.createBiquadFilter();
+      gBp.type = 'bandpass';
+      gBp.frequency.setValueAtTime(isSpectral ? 1350 : 620, t0);
+      gBp.frequency.exponentialRampToValueAtTime(isSpectral ? 480 : 210, t0 + gDur);
+      gBp.Q.value = 2.4;
+      const gGain = this.ctx.createGain();
+      gGain.gain.setValueAtTime(0.28, t0);
+      gGain.gain.exponentialRampToValueAtTime(0.0008, t0 + gDur);
+      gSrc.connect(gBp);
+      gBp.connect(gGain);
+      gGain.connect(this.out);
+      gSrc.start(t0);
+    }, 22);
     this.deathTimers.push(tScream);
 
-    // [2단계 · +370ms] SIGNAL LOST 전환 순간 — VHS 신호 끊김 파열 노이즈 + 짧은 충격 이명(3.2초 감쇠)
+    // [2단계 · +760ms] 격렬한 돌진 직후 120ms 블랙아웃 SIGNAL LOST 전환 — VHS 단절 파열 + 고주파 충격 이명
     const tCut = setTimeout(() => {
       if (!this.ctx || this.muted) return;
       const t0 = this.ctx.currentTime;
 
-      // VHS 신호 단절 치직-탁!
       const dur = 0.24;
       const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
       const d = buf.getChannelData(0);
@@ -2701,30 +2793,29 @@ class HorrorAudio {
       nBp.frequency.exponentialRampToValueAtTime(520, t0 + dur);
       nBp.Q.value = 1.4;
       const nGain = this.ctx.createGain();
-      nGain.gain.setValueAtTime(0.14, t0);
+      nGain.gain.setValueAtTime(0.18, t0);
       nGain.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
       nSrc.connect(nBp);
       nBp.connect(nGain);
       nGain.connect(this.out);
       nSrc.start(t0);
 
-      // 충격 직후 귓가에 얇게 남았다가 서서히 사라지는 고주파 이명
       const ring = this.ctx.createOscillator();
       const rGain = this.ctx.createGain();
       ring.type = 'sine';
       ring.frequency.setValueAtTime(3380, t0);
       ring.frequency.exponentialRampToValueAtTime(2980, t0 + 3.2);
       rGain.gain.setValueAtTime(0.0004, t0);
-      rGain.gain.linearRampToValueAtTime(0.013, t0 + 0.09);
+      rGain.gain.linearRampToValueAtTime(0.015, t0 + 0.09);
       rGain.gain.exponentialRampToValueAtTime(0.0002, t0 + 3.3);
       ring.connect(rGain);
       rGain.connect(this.out);
       ring.start(t0);
       ring.stop(t0 + 3.4);
-    }, 370);
+    }, 760);
     this.deathTimers.push(tCut);
 
-    // [3단계 · +440ms] 사망 화면에 서늘하게 깔리는 영안실 저음 드론 + 아득한 심전도 플랫라인 여운
+    // [3단계 · +900ms] 사망 화면 영안실 저음 드론 + 심전도 플랫라인 여운
     const tDrone = setTimeout(() => {
       if (!this.ctx || this.muted) return;
       const t0 = this.ctx.currentTime;
@@ -2791,7 +2882,7 @@ class HorrorAudio {
       hiss.start(t0);
 
       this.deathNodes = { master, stops: [d1, d2, flat, flatLfo, hiss] };
-    }, 440);
+    }, 900);
     this.deathTimers.push(tDrone);
   }
 

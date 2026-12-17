@@ -111,6 +111,8 @@ let timers = {
   sceneFadeOutTimer: null,
   wakeTimer: null,
   dossierEruptTimer: null,
+  microScareTimer: null,
+  shakeTimer: null,
   activeAnomalyTimers: []
 };
 
@@ -123,7 +125,8 @@ const ENTITY_ASSETS = {
   wraith: 'assets/entity_wraith.jpg',
   knock: 'assets/entity_knock.jpg',
   corruption: 'assets/entity_crowd.jpg',
-  mirror: 'assets/entity_mirror.jpg'
+  mirror: 'assets/entity_mirror.jpg',
+  cctv4: 'assets/entity_cctv4.jpg'
 };
 
 function createInitialRunState() {
@@ -592,6 +595,12 @@ function closeAllModals(silent = false) {
   const closedBeforeErupt = wasCursedDossier && !dossierPage.classList.contains('corrupting') && !!timers.dossierEruptTimer;
   clearTimeout(timers.dossierEruptTimer);
   timers.dossierEruptTimer = null;
+  clearTimeout(timers.microScareTimer);
+  clearTimeout(timers.shakeTimer);
+  const lungeEl = $('entity-lunge');
+  if (lungeEl) lungeEl.classList.remove('active', 'micro-scare', 'subliminal');
+  const gcEl = $('game-container');
+  if (gcEl) gcEl.classList.remove('scare-shake', 'scare-shake-fatal');
   $('modal-rulebook').classList.add('hidden');
   $('modal-notebook').classList.add('hidden');
   $('modal-inspect').classList.add('hidden');
@@ -635,6 +644,48 @@ function addCorruption(amount, monologue = '', deathEntity = 'corruption', silen
   }
 }
 
+function shakeCamera(fatal = false) {
+  const gc = $('game-container');
+  if (!gc) return;
+  gc.classList.remove('scare-shake', 'scare-shake-fatal');
+  void gc.offsetWidth;
+  gc.classList.add(fatal ? 'scare-shake-fatal' : 'scare-shake');
+  clearTimeout(timers.shakeTimer);
+  timers.shakeTimer = setTimeout(() => {
+    gc.classList.remove('scare-shake', 'scare-shake-fatal');
+  }, fatal ? 780 : 360);
+}
+
+// 인게임 풀스크린 마이크로 점프스퀘어 & 고침식 서브리미널(0.11초) 원령 플래시
+function triggerMicroScare(entityType = 'patrol', durationMs = 300, isSubliminal = false) {
+  if (!state.running) return;
+  const lunge = $('entity-lunge');
+  const lungeImg = $('lunge-photo');
+  const glitch = $('glitch-burst-layer');
+  if (!lunge) return;
+
+  clearTimeout(timers.microScareTimer);
+  lunge.classList.remove('active', 'micro-scare', 'subliminal');
+  lunge.dataset.entity = entityType;
+  if (lungeImg) lungeImg.src = ENTITY_ASSETS[entityType] || ENTITY_ASSETS.patrol;
+  void lunge.offsetWidth;
+  lunge.classList.add('active', isSubliminal ? 'subliminal' : 'micro-scare');
+
+  if (!isSubliminal) {
+    shakeCamera(false);
+    if (glitch) {
+      glitch.classList.remove('active');
+      void glitch.offsetWidth;
+      glitch.classList.add('active');
+    }
+  }
+
+  timers.microScareTimer = setTimeout(() => {
+    lunge.classList.remove('active', 'micro-scare', 'subliminal');
+    if (glitch && state.running) glitch.classList.remove('active');
+  }, durationMs);
+}
+
 function triggerDeath(title, reason, entityType = 'patrol') {
   if (!state.running) return;
   state.running = false;
@@ -642,21 +693,31 @@ function triggerDeath(title, reason, entityType = 'patrol') {
   setEyesClosed(false);
   closeAllModals(true);
   window.horrorAudio.playHorrorSting(true, entityType);
+  shakeCamera(true);
 
   const lunge = $('entity-lunge');
   const lungeImg = $('lunge-photo');
   const glitch = $('glitch-burst-layer');
+  const fade = $('scene-fade-layer');
+  lunge.classList.remove('active', 'micro-scare', 'subliminal');
   if (lunge) lunge.dataset.entity = entityType;
   if (lungeImg) lungeImg.src = ENTITY_ASSETS[entityType] || ENTITY_ASSETS.patrol;
+  void lunge.offsetWidth;
   lunge.classList.add('active');
   if (glitch) {
     glitch.classList.remove('active');
     void glitch.offsetWidth;
     glitch.classList.add('active');
   }
+  // 760ms 격렬한 얼굴 밀착 돌진 → 140ms 완전 암전(블랙아웃) → 900ms SIGNAL LOST 사망 화면
   setTimeout(() => {
-    lunge.classList.remove('active');
+    lunge.classList.remove('active', 'micro-scare', 'subliminal');
     if (glitch) glitch.classList.remove('active');
+    if (fade) fade.classList.add('fading');
+  }, 760);
+
+  setTimeout(() => {
+    if (fade) fade.classList.remove('fading');
     const ds = $('death-screen');
     if (ds) ds.dataset.entity = entityType;
     const bgPhoto = $('death-bg-photo');
@@ -670,7 +731,7 @@ function triggerDeath(title, reason, entityType = 'patrol') {
     $('death-title').textContent = title;
     $('death-reason').textContent = reason;
     if (ds) ds.classList.add('active');
-  }, 380);
+  }, 900);
 }
 
 // 멀티 엔딩 3종 분기: A(루프) · B(진엔딩: 근무 종료) · C(배드: 개정 8판)
@@ -825,7 +886,9 @@ function startMirrorWatch(layerId = 'mirror-inworld') {
   timers.mirrorTimers.push(setTimeout(() => {
     if (state.inspectingMirror && state.running) {
       stopMirrorWatch();
-      addCorruption(25, '거울 속의 내가 먼저 눈을 깜빡였다.', 'mirror');
+      triggerMicroScare('mirror', 320);
+      window.horrorAudio.playMicroScareSting(true);
+      addCorruption(25, '거울 속의 내가 먼저 눈을 깜빡였다.', 'mirror', true);
     }
   }, 3400));
 }
@@ -860,6 +923,12 @@ function clearAllTimers() {
   clearTimeout(timers.wakeTimer);
   clearTimeout(timers.dossierEruptTimer);
   timers.dossierEruptTimer = null;
+  clearTimeout(timers.microScareTimer);
+  clearTimeout(timers.shakeTimer);
+  const lungeEl = $('entity-lunge');
+  if (lungeEl) lungeEl.classList.remove('active', 'micro-scare', 'subliminal');
+  const gcEl = $('game-container');
+  if (gcEl) gcEl.classList.remove('scare-shake', 'scare-shake-fatal');
   const sub = $('subtitle-box');
   if (sub) sub.innerHTML = '';
   const fade = $('scene-fade-layer');
@@ -1331,7 +1400,8 @@ function bindRoomInteractions() {
         </div>
       `);
     } else {
-      window.horrorAudio.playUncannyDread(false);
+      window.horrorAudio.playMicroScareSting(true);
+      triggerMicroScare('knock', 300);
       openInspectModal('2번 서랍', `
         <div class="cursed-photo-wrap">
           <img src="assets/prop_photo_scratched.jpg" alt="" class="cursed-photo-base" />
@@ -1487,9 +1557,10 @@ function bindRoomInteractions() {
         const page = $('cursed-dossier-page');
         if (page && !$('modal-inspect').classList.contains('hidden')) {
           page.classList.add('corrupting');
-          window.horrorAudio.playUncannyDread();
+          triggerMicroScare('corruption', 280);
+          window.horrorAudio.playMicroScareSting(true);
           window.horrorAudio.playFrenziedScratch();
-          addCorruption(30);
+          addCorruption(30, '', 'corruption', true);
         }
       }, 650);
     };
@@ -2208,7 +2279,13 @@ function openCCTVModal() {
     currentCh = ch;
     syncCh();
     if (ch === 4) {
-      addCorruption(40, '목덜미 뒤로 얼음처럼 차가운 숨결이 스쳤다.');
+      setTimeout(() => {
+        if (state.running && !$('modal-inspect').classList.contains('hidden')) {
+          triggerMicroScare('cctv4', 340);
+          window.horrorAudio.playMicroScareSting(true);
+        }
+      }, 120);
+      addCorruption(40, '목덜미 뒤로 얼음처럼 차가운 숨결이 스쳤다.', 'corruption', true);
     }
   };
 
@@ -2588,6 +2665,12 @@ function startRun(isLoopRetry = false) {
         stage.classList.add('vhs-twitch');
         setTimeout(() => stage.classList.remove('vhs-twitch'), 160);
       }
+    }
+    // 고침식(65%+) 서브리미널 원령 찰나 플래시 (0.11초 — "어?! 방금 뭐 지나갔어?!")
+    if (state.corruption >= 65 && !state.eyesClosed && !isAnyModalOpen() && state.elapsedSec > 20 && state.elapsedSec % 53 === 0 && Math.random() < 0.55) {
+      const ghostPick = Math.random() < 0.5 ? 'wraith' : 'patrol';
+      triggerMicroScare(ghostPick, 115, true);
+      window.horrorAudio.playWhisperBreath();
     }
     // 중앙 복도 끝을 찰나 스쳐 지나가는 정체불명의 원거리 그림자
     if (state.scene === 'corridor' && state.power.corridor && !state.eyesClosed && !isAnyModalOpen() && state.elapsedSec % 21 === 0 && Math.random() < 0.55) {
