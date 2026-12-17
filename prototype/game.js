@@ -32,18 +32,64 @@ function renderTitleEndings() {
   const el = $('title-endings');
   if (!el) return;
   const defs = [
-    { code: 'A', label: 'A · 제1조로', cls: 'unlocked-a' },
-    { code: 'B', label: 'B · 근무 종료', cls: 'unlocked-b' },
-    { code: 'C', label: 'C · 개정 8판', cls: 'unlocked-c' }
+    {
+      code: 'A',
+      label: 'A · 제1조로',
+      cls: 'unlocked-a',
+      unlockedNote: '기록 A · 비상 승강기 1층의 문은 다시 당직실로 이어졌다.',
+      lockedNote: '단서 A · 104.2MHz의 안내를 따라 복도 끝 승강기 버튼을 눌러볼 것.'
+    },
+    {
+      code: 'B',
+      label: 'B · 근무 종료',
+      cls: 'unlocked-b',
+      unlockedNote: '기록 B · 지하 릴 테이프를 멈추고 새벽빛 속으로 제4병동을 벗어났다.',
+      lockedNote: '단서 B · 302호 약장 너머 지하에서 릴 테이프의 잠금을 풀고 멈출 것.'
+    },
+    {
+      code: 'C',
+      label: 'C · 개정 8판',
+      cls: 'unlocked-c',
+      unlockedNote: '기록 C · 여성 안내 방송의 지시에 따랐고, 새 수칙서가 작성되었다.',
+      lockedNote: '단서 C · 지하 중앙 방송반에서 안내 방송의 지시 그대로 실행할 것.'
+    }
   ];
   let html = defs.map((d) => {
     const has = metaState.endings.has(d.code);
-    return `<span class="ending-stamp ${has ? d.cls : ''}">${has ? d.label : `${d.code} · ???`}</span>`;
+    return `<button type="button" class="ending-stamp ${has ? d.cls : ''}" data-ending="${d.code}">${has ? d.label : `${d.code} · ???`}</button>`;
   }).join('');
   if (metaState.endings.size >= 3) {
     html += `<span class="ending-stamp all-clear">기록 완료 · 제4병동 폐쇄</span>`;
   }
   el.innerHTML = html;
+
+  const noteEl = $('title-ending-note');
+  if (noteEl) {
+    noteEl.textContent = metaState.endings.size > 0 && metaState.endings.size < 3
+      ? '각 기록 배지를 눌러 단서를 확인할 수 있습니다.'
+      : '';
+  }
+  el.querySelectorAll('button.ending-stamp').forEach((btn) => {
+    btn.onclick = () => {
+      const def = defs.find((d) => d.code === btn.dataset.ending);
+      if (!def || !noteEl) return;
+      el.querySelectorAll('button.ending-stamp').forEach((b) => b.classList.toggle('selected', b === btn));
+      noteEl.textContent = metaState.endings.has(def.code) ? def.unlockedNote : def.lockedNote;
+      window.horrorAudio.init();
+      window.horrorAudio.playClick(metaState.endings.has(def.code) ? 540 : 320);
+    };
+  });
+
+  const quoteEm = document.querySelector('.title-quote em');
+  if (quoteEm) {
+    if (metaState.endings.has('B')) {
+      quoteEm.textContent = '"새벽빛 너머에도, 제4병동의 기록은 남아 있습니다."';
+    } else if (metaState.endings.size > 0) {
+      quoteEm.textContent = '"…또 돌아오셨군요. 이번엔 수칙의 빈틈을 보십시오."';
+    } else {
+      quoteEm.textContent = '"이곳의 수칙을 어기지 마십시오."';
+    }
+  }
 }
 
 const metaState = {
@@ -641,12 +687,22 @@ function triggerEnding(type) {
 
   const ws = $('win-screen');
   ws.classList.remove('ending-true', 'ending-bad');
+  const stamp = $('win-stamp-badge');
+  if (stamp) {
+    stamp.classList.remove('stamp-loop', 'stamp-true', 'stamp-bad');
+    stamp.classList.add('hidden');
+  }
 
   if (type === 'loop_elevator') {
     saveEnding('A');
     window.horrorAudio.playHorrorSting(false);
     $('win-tag').textContent = 'ENDING A · 제1조로 돌아가십시오';
     $('win-title').textContent = '승강기 문이 열렸다.';
+    if (stamp) {
+      stamp.textContent = '제1조 회귀 · 기록 초기화';
+      stamp.classList.remove('hidden');
+      stamp.classList.add('stamp-loop');
+    }
     $('win-desc').innerHTML =
       '1층에 도착한 철문이 스르륵 열렸다.<br>' +
       '하지만 눈앞에 펼쳐진 것은 새벽빛이 아니었다.<br>' +
@@ -657,6 +713,11 @@ function triggerEnding(type) {
     window.horrorAudio.playUncannyDread();
     $('win-tag').textContent = 'ENDING C · 개정 8판';
     $('win-title').textContent = '새로운 당직자가 배정되었습니다.';
+    if (stamp) {
+      stamp.textContent = '개정 8판 · 신규 당직자 등록 완료';
+      stamp.classList.remove('hidden');
+      stamp.classList.add('stamp-bad');
+    }
     $('win-desc').innerHTML =
       '안내 방송의 부드러운 목소리가 나지막이 웃으며 뚝 끊겼다.<br>' +
       '정신을 차렸을 때, 당신은 당직실 의자에 앉아 볼펜을 쥐고 있었다.<br>' +
@@ -668,6 +729,11 @@ function triggerEnding(type) {
     window.horrorAudio.playDawnWind();
     $('win-tag').textContent = 'TRUE ENDING B · 근무 종료';
     $('win-title').textContent = '차가운 새벽 공기가 밀려왔다.';
+    if (stamp) {
+      stamp.textContent = '제4병동 당직 종료 · 생존 확인';
+      stamp.classList.remove('hidden');
+      stamp.classList.add('stamp-true');
+    }
     $('win-desc').innerHTML =
       '무한히 되감기던 릴 테이프가 멈추자, 제4병동의 모든 소음이 거짓말처럼 잦아들었다.<br>' +
       '철제 사다리를 올라 녹슨 해치를 밀어 올리자, 희미한 푸른 새벽빛이 눈앞으로 쏟아졌다.<br>' +
@@ -677,11 +743,13 @@ function triggerEnding(type) {
   const contBtn = $('btn-continue-loop');
   if (contBtn) contBtn.classList.toggle('hidden', type === 'true_dawn');
 
+  const rem = 3 - metaState.endings.size;
   $('win-stats').innerHTML = `
     <div>소요 시간 · ${mins}분 ${secs}초 (${metaState.loopCount}회차)</div>
     <div>최종 침식도 · ${state.corruption}%</div>
     <div>수집한 결말 · ${metaState.endings.size} / 3</div>
     <div>발견한 진실 · ${truthCount} / 4</div>
+    ${rem > 0 ? `<div class="win-remaining-hint">미수집 결말 ${rem}종 남음 · 타이틀 배지에서 단서 확인 가능</div>` : ''}
   `;
   ws.classList.add('active');
 }
@@ -734,7 +802,10 @@ function startMirrorWatch(layerId = 'mirror-inworld') {
   }
 
   timers.mirrorTimers.push(setTimeout(() => {
-    if (state.inspectingMirror && state.running) layer.classList.add('stage-1');
+    if (state.inspectingMirror && state.running) {
+      layer.classList.add('stage-1');
+      window.horrorAudio.playMirrorChill();
+    }
   }, 450));
 
   timers.mirrorTimers.push(setTimeout(() => {
@@ -793,6 +864,10 @@ function clearAllTimers() {
   if (sub) sub.innerHTML = '';
   const fade = $('scene-fade-layer');
   if (fade) fade.classList.remove('fading');
+  const dark = $('darkness-layer');
+  if (dark) dark.classList.remove('stillness-hold');
+  const eyesOv = $('eyes-closed-overlay');
+  if (eyesOv) eyesOv.classList.remove('patrol-near');
   window.horrorAudio.stopRadioNoise();
   window.horrorAudio.stopVoice();
   window.horrorAudio.stopDeathAmbience();
@@ -891,13 +966,16 @@ function triggerClockStopAnomaly() {
     }
 
     state.clockStillnessActive = true;
+    $('darkness-layer')?.classList.add('stillness-hold');
     window.horrorAudio.playDistantCreak();
+    showSubtitle('…움직이지 마…', 'warn', 5800);
 
     const checkStillT = setTimeout(() => {
       if (!state.running) return;
       const stillDark = !state.power.light && !state.flashlightOn;
       state.clockStillnessActive = false;
       state.clockStopped = false;
+      $('darkness-layer')?.classList.remove('stillness-hold');
       window.horrorAudio.setStillnessPressure(false);
       updateLightingAndHUD();
 
@@ -976,7 +1054,8 @@ function triggerRedEmergencyAnomaly(isConflict = false) {
     }
 
     state.emergencyWindowActive = true;
-    $('eyes-audio-hint').textContent = '발소리가 바로 앞에서 멈췄다…';
+    $('eyes-closed-overlay')?.classList.add('patrol-near');
+    $('eyes-audio-hint').textContent = '발소리가 바로 앞에서 멈췄다… 숨을 참아…';
 
     const check2 = setTimeout(() => {
       clearInterval(pulseInt);
@@ -988,6 +1067,7 @@ function triggerRedEmergencyAnomaly(isConflict = false) {
       $('red-strobe-layer').classList.remove('strobing');
       $('obj-emergency-light').classList.remove('alert');
       $('patrol-window-entity').classList.remove('active');
+      $('eyes-closed-overlay')?.classList.remove('patrol-near');
       $('eyes-audio-hint').textContent = '…';
 
       if (!survived) {
@@ -2555,6 +2635,15 @@ function initGlobalEvents() {
     metaState.notebook = [];
     startRun(false);
   });
+  $('btn-to-title').addEventListener('click', () => {
+    clearAllTimers();
+    state.running = false;
+    $('win-screen').classList.remove('active', 'ending-true', 'ending-bad');
+    $('death-screen').classList.remove('active');
+    $('game-container').classList.add('hidden');
+    $('title-screen').classList.add('active');
+    renderTitleEndings();
+  });
 
   $('btn-turn-left').addEventListener('click', () => switchWall(-1));
   $('btn-turn-right').addEventListener('click', () => switchWall(1));
@@ -2588,8 +2677,16 @@ function initGlobalEvents() {
     window.horrorAudio.setMuted(next);
     const mBtn = $('btn-mute');
     if (mBtn) mBtn.classList.toggle('active-toggle', !next);
+    try { localStorage.setItem('hanbit_ward04_muted', next ? '1' : '0'); } catch {}
   };
   $('btn-mute').addEventListener('click', toggleMute);
+  try {
+    if (localStorage.getItem('hanbit_ward04_muted') === '1') {
+      window.horrorAudio.setMuted(true);
+      const mBtn = $('btn-mute');
+      if (mBtn) mBtn.classList.remove('active-toggle');
+    }
+  } catch {}
 
   // 수칙서 위에서 마우스/터치로 UV 빛줄기 추적
   const updatePaperUV = (clientX, clientY) => {
